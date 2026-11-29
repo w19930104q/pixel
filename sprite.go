@@ -14,9 +14,10 @@ import "image/color"
 // memory leak, since Sprite caches them and never forgets. In such a situation, create a new Sprite
 // for each Picture.
 type Sprite struct {
-	tri   *TrianglesData
-	frame Rect
-	d     Drawer
+	tri     *TrianglesData
+	drawTri *TrianglesData
+	frame   Rect
+	d       Drawer
 
 	matrix Matrix
 	mask   RGBA
@@ -25,9 +26,11 @@ type Sprite struct {
 // NewSprite creates a Sprite from the supplied frame of a Picture.
 func NewSprite(pic Picture, frame Rect) *Sprite {
 	tri := MakeTrianglesData(6)
+	drawTri := MakeTrianglesData(6)
 	s := &Sprite{
-		tri: tri,
-		d:   Drawer{Triangles: tri, Cached: true},
+		tri:     tri,
+		drawTri: drawTri,
+		d:       Drawer{Triangles: drawTri, Cached: true},
 	}
 	s.matrix = IM
 	s.mask = Alpha(1)
@@ -115,5 +118,6 @@ func (s *Sprite) calcData() {
 		(*s.tri)[i].Position = s.matrix.Project((*s.tri)[i].Position)
 	}
 
+	s.drawTri.Update(s.tri)
 	s.d.Dirty()
 }
