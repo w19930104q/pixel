@@ -260,9 +260,32 @@ func (c *Canvas) Pixels() []uint8 {
 	return pixels
 }
 
+
+// canvasTarget extracts the underlying *Canvas from a Target, if possible.
+// This handles both *Canvas and *Window (via its Canvas() method).
+func canvasTarget(t pixel.Target) *Canvas {
+	if ct, ok := t.(*Canvas); ok {
+		return ct
+	}
+	if w, ok := t.(*Window); ok {
+		return w.Canvas()
+	}
+	return nil
+}
+
 // Draw draws the content of the Canvas onto another Target, transformed by the given Matrix, just
 // like if it was a Sprite containing the whole Canvas.
 func (c *Canvas) Draw(t pixel.Target, matrix pixel.Matrix) {
+	if ct := canvasTarget(t); ct != nil {
+		oldMat := ct.mat
+		oldCol := ct.col
+		ct.mat = mgl32.Ident3()
+		ct.col = mgl32.Vec4{1, 1, 1, 1}
+		c.sprite.Draw(t, matrix)
+		ct.mat = oldMat
+		ct.col = oldCol
+		return
+	}
 	c.sprite.Draw(t, matrix)
 }
 
@@ -271,6 +294,16 @@ func (c *Canvas) Draw(t pixel.Target, matrix pixel.Matrix) {
 //
 // If the color mask is nil, a fully opaque white mask will be used causing no effect.
 func (c *Canvas) DrawColorMask(t pixel.Target, matrix pixel.Matrix, mask color.Color) {
+	if ct := canvasTarget(t); ct != nil {
+		oldMat := ct.mat
+		oldCol := ct.col
+		ct.mat = mgl32.Ident3()
+		ct.col = mgl32.Vec4{1, 1, 1, 1}
+		c.sprite.DrawColorMask(t, matrix, mask)
+		ct.mat = oldMat
+		ct.col = oldCol
+		return
+	}
 	c.sprite.DrawColorMask(t, matrix, mask)
 }
 
