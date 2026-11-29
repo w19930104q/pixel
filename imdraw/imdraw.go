@@ -156,6 +156,11 @@ func (imd *IMDraw) SetMatrix(m pixel.Matrix) {
 	imd.batch.SetMatrix(imd.matrix)
 }
 
+// Matrix returns the current projection Matrix.
+func (imd *IMDraw) Matrix() pixel.Matrix {
+	return imd.matrix
+}
+
 // SetColorMask sets a color that all further point's color will be multiplied by.
 func (imd *IMDraw) SetColorMask(color color.Color) {
 	imd.mask = pixel.ToRGBA(color)

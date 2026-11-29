@@ -61,6 +61,11 @@ func (s *Sprite) Frame() Rect {
 	return s.frame
 }
 
+// Matrix returns the current transformation Matrix of the Sprite.
+func (s *Sprite) Matrix() Matrix {
+	return s.matrix
+}
+
 // Draw draws the Sprite onto the provided Target. The Sprite will be transformed by the given Matrix.
 //
 // This method is equivalent to calling DrawColorMask with nil color mask.

@@ -33,6 +33,9 @@ type BasicTarget interface {
 	// SetMatrix sets a Matrix that every point will be projected by.
 	SetMatrix(Matrix)
 
+	// Matrix returns the current projection Matrix.
+	Matrix() Matrix
+
 	// SetColorMask sets a color that will be multiplied with the TrianglesColor property of all
 	// Triangles.
 	SetColorMask(color.Color)

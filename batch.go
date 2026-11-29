@@ -59,6 +59,11 @@ func (b *Batch) SetMatrix(m Matrix) {
 	b.mat = m
 }
 
+// Matrix returns the current projection Matrix.
+func (b *Batch) Matrix() Matrix {
+	return b.mat
+}
+
 // SetColorMask sets a mask color used in the following draws onto the Batch.
 func (b *Batch) SetColorMask(c color.Color) {
 	if c == nil {

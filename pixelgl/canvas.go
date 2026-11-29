@@ -106,6 +106,15 @@ func (c *Canvas) SetMatrix(m pixel.Matrix) {
 	}
 }
 
+// Matrix returns the current projection Matrix.
+func (c *Canvas) Matrix() pixel.Matrix {
+	return pixel.Matrix{
+		float64(c.mat[0]), float64(c.mat[1]),
+		float64(c.mat[3]), float64(c.mat[4]),
+		float64(c.mat[6]), float64(c.mat[7]),
+	}
+}
+
 // SetColorMask sets a color that every color in triangles or a picture will be multiplied by.
 func (c *Canvas) SetColorMask(col color.Color) {
 	rgba := pixel.Alpha(1)

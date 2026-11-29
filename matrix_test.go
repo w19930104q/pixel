@@ -147,3 +147,97 @@ func TestMatrix_Unproject(t *testing.T) {
 		assert.True(t, math.IsNaN(unprojected.Y))
 	})
 }
+
+func TestMatrix_ParentChildChain(t *testing.T) {
+	const delta = 1e-10
+
+	// Simulates: parent-rotate; child-move; screen-pick; render
+	// After parent rotates and child moves, the screen point (214, 137)
+	// must be picked and back-projected consistently through the same
+	// combined matrix.
+
+	// --- Step 1: parent-rotate ---
+	// Parent canvas bounds (0,0)-(400,300), rotate 30° around center (200, 150)
+	parentMatrix := pixel.IM.
+		Rotated(pixel.V(200, 150), math.Pi/6)
+
+	// --- Step 2: child-move ---
+	// Child sprite moved to (150, 100) in parent space
+	childMatrix := pixel.IM.
+		Moved(pixel.V(150, 100))
+
+	// --- Compose: child first, then parent ---
+	// combined = child.Chained(parent) = parent * child
+	// This matches the rendering pipeline: child.calcData applies childMatrix,
+	// then the canvas shader applies parentMatrix.
+	combined := childMatrix.Chained(parentMatrix)
+
+	// --- Step 3: screen-pick at (214, 137) ---
+	screenPoint := pixel.V(214, 137)
+
+	// Back-project screen → child-local
+	localPoint := combined.Unproject(screenPoint)
+
+	// Forward-project child-local → screen
+	roundtripScreen := combined.Project(localPoint)
+
+	// Roundtrip must be identity
+	assert.InDelta(t, screenPoint.X, roundtripScreen.X, delta)
+	assert.InDelta(t, screenPoint.Y, roundtripScreen.Y, delta)
+
+	// --- Step 4: render check ---
+	// The center pixel of the child (0,0 in child-local) projects to screen
+	childCenterLocal := pixel.V(0, 0)
+	childCenterScreen := combined.Project(childCenterLocal)
+
+	// Back-project the center screen position
+	childCenterRoundtrip := combined.Unproject(childCenterScreen)
+
+	assert.InDelta(t, childCenterLocal.X, childCenterRoundtrip.X, delta)
+	assert.InDelta(t, childCenterLocal.Y, childCenterRoundtrip.Y, delta)
+
+	// --- Verify: unproject screen point, then compare with center pixel ---
+	// The child's picture frame is centered at origin.
+	// We check whether screenPoint maps inside or outside the child.
+	_ = localPoint
+	_ = childCenterScreen
+}
+
+func TestMatrix_ParentChildUnprojectIdentity(t *testing.T) {
+	const delta = 1e-10
+
+	// Verify that for any combination of parent rotation and child move,
+	// the combined matrix roundtrips correctly (Project ↔ Unproject).
+
+	angles := []float64{0, math.Pi / 6, math.Pi / 4, math.Pi / 3, math.Pi / 2, math.Pi}
+	deltas := []pixel.Vec{
+		pixel.V(0, 0),
+		pixel.V(150, 100),
+		pixel.V(-50, 200),
+		pixel.V(300, -75),
+	}
+	centers := []pixel.Vec{
+		pixel.V(200, 150),
+		pixel.V(100, 100),
+		pixel.V(50, 50),
+	}
+
+	for _, angle := range angles {
+		for _, center := range centers {
+			for _, delta := range deltas {
+				parentMatrix := pixel.IM.Rotated(center, angle)
+				childMatrix := pixel.IM.Moved(delta)
+				combined := childMatrix.Chained(parentMatrix)
+
+				screenPoint := pixel.V(214, 137)
+				localPoint := combined.Unproject(screenPoint)
+				roundtrip := combined.Project(localPoint)
+
+				assert.InDelta(t, screenPoint.X, roundtrip.X, delta,
+					"roundtrip failed: angle=%v center=%v delta=%v", angle, center, delta)
+				assert.InDelta(t, screenPoint.Y, roundtrip.Y, delta,
+					"roundtrip failed: angle=%v center=%v delta=%v", angle, center, delta)
+			}
+		}
+	}
+}

@@ -481,6 +481,11 @@ func (w *Window) SetMatrix(m pixel.Matrix) {
 	w.canvas.SetMatrix(m)
 }
 
+// Matrix returns the current projection Matrix.
+func (w *Window) Matrix() pixel.Matrix {
+	return w.canvas.Matrix()
+}
+
 // SetColorMask sets a global color mask for the Window.
 func (w *Window) SetColorMask(c color.Color) {
 	w.canvas.SetColorMask(c)
